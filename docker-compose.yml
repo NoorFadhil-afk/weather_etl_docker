@@ -1,0 +1,46 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: weather_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: Noor@12345678
+      MYSQL_DATABASE: weatherdb
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-pNoor@12345678"]
+      timeout: 20s
+      retries: 10
+      interval: 10s
+      start_period: 40s
+    networks:
+      - weather_network
+    restart: unless-stopped
+
+  weather_etl:
+    build: .
+    container_name: weather_etl
+    environment:
+      - OPENWEATHER_API_KEY=afdb473913acc2c000166863bf3311be
+      - DB_HOST=mysql
+      - DB_USER=root
+      - DB_PASSWORD=Noor@12345678
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - ./data_quality_log.csv:/app/data_quality_log.csv
+      - ./logs:/app/logs
+    networks:
+      - weather_network
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  weather_network:
+    driver: bridge
